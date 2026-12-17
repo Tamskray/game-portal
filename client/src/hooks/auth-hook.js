@@ -7,6 +7,7 @@ export const useAuth = () => {
   const [role, setRole] = useState(false);
   const [tokenExpirationDate, setTokenExpirationDate] = useState();
   const [userId, setUserId] = useState(false);
+  const [isAuthReady, setIsAuthReady] = useState(false);
 
   const login = useCallback((uid, token, role, expirationDate) => {
     setToken(token);
@@ -58,7 +59,8 @@ export const useAuth = () => {
         new Date(storedData.expiration)
       );
     }
+    setIsAuthReady(true);
   }, [login]);
 
-  return { token, login, logout, userId, role };
+  return { token, login, logout, userId, role, isAuthReady };
 };
