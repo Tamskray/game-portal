@@ -11,7 +11,7 @@ const MIME_TYPE_MAP: Record<string, string> = {
 
 export const multerImageOptions: MulterOptions = {
   limits: {
-    fileSize: 500000,
+    fileSize: 5 * 1024 * 1024, // 5 MB
   },
   storage: diskStorage({
     destination: (_req, _file, cb) => {
