@@ -13,7 +13,7 @@ import { useHttpClient } from "../../hooks/http-hook";
 import LoadingSpinner from "../UI/loadingSpinner/LoadingSpinner";
 import CommentsList from "./comments/CommentsList";
 import CommentItem from "./comments/CommentItem";
-import { getPageCount, getPagesArray } from "../../utils/pages";
+import { usePagination } from "../../hooks/pagination-hook";
 
 const PostComments = ({ postId, comments }) => {
   const auth = useContext(AuthContext);
@@ -31,10 +31,8 @@ const PostComments = ({ postId, comments }) => {
     false
   );
 
-  const [limit, setLimit] = useState(2);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState("");
-  let pagesArray = getPagesArray(totalPages);
+  const { limit, page, pagesArray, updateTotalCount, changePage } =
+    usePagination({ initialLimit: 2, persistSession: false });
 
   // console.log(pagesArray);
   const [loadedAllComments, setLoadedAllComments] = useState();
@@ -63,12 +61,12 @@ const PostComments = ({ postId, comments }) => {
         { limit, page }
       );
 
-      setTotalPages(getPageCount(totalCount, limit));
+      updateTotalCount(totalCount);
       setLoadedComments(responseData);
     } catch (err) {
       console.log(err);
     }
-  }, [postId]);
+  }, [postId, updateTotalCount]);
 
   useEffect(() => {
     fetchComments(limit, page);
@@ -160,10 +158,8 @@ const PostComments = ({ postId, comments }) => {
   //   // );
   // }, [commentSubmitHandler]);
 
-  const changePageHandler = (page) => {
-    setPage(page);
-    console.log("Page " + page);
-    fetchComments(limit, page);
+  const changePageHandler = (nextPage) => {
+    changePage(nextPage, fetchComments);
   };
 
   return (

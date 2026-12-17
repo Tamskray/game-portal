@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { getPageCount, getPagesArray } from "../utils/pages";
 import { postsApi } from "../api/postsApi";
+import { usePagination } from "../hooks/pagination-hook";
 
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
@@ -15,13 +15,10 @@ import PostItemSkeleton from "../components/posts/PostItemSkeleton";
 const PostsPage = ({ rubric }) => {
   // localStorage.clear();
   const navigate = useNavigate();
-  const storedData = JSON.parse(localStorage.getItem("sessionData"));
   const [loadedPosts, setLoadedPosts] = useState();
   const [isLoading, setIsLoading] = useState(false);
-  const [limit, setLimit] = useState(3);
-  const [page, setPage] = useState(storedData ? storedData.postPage : 0);
-  const [totalPages, setTotalPages] = useState("");
-  const pagesArray = getPagesArray(totalPages);
+  const { limit, page, pagesArray, updateTotalCount, changePage } =
+    usePagination({ initialLimit: 3 });
 
   const fetchPosts = async (limit = 0, page = 0) => {
     try {
@@ -32,7 +29,7 @@ const PostsPage = ({ rubric }) => {
         page,
       });
 
-      setTotalPages(getPageCount(totalCount, limit));
+      updateTotalCount(totalCount);
       setLoadedPosts(responseData.posts);
       setIsLoading(false);
     } catch (err) {
@@ -47,12 +44,8 @@ const PostsPage = ({ rubric }) => {
     fetchPosts(limit, page);
   }, [rubric]);
 
-  const changePageHandler = (page) => {
-    setPage(page);
-    console.log("Page " + page);
-    fetchPosts(limit, page);
-
-    localStorage.setItem("sessionData", JSON.stringify({ postPage: page }));
+  const changePageHandler = (nextPage) => {
+    changePage(nextPage, fetchPosts);
   };
 
   return (

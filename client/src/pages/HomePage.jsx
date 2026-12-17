@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { getPageCount, getPagesArray } from "../utils/pages";
 import { useNavigate } from "react-router-dom";
 import { postsApi } from "../api/postsApi";
+import { usePagination } from "../hooks/pagination-hook";
 
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
@@ -19,14 +19,11 @@ import Pagination from "../components/UI/pagination/Pagination";
 const HomePage = () => {
   // localStorage.clear();
   const navigate = useNavigate();
-  const storedData = JSON.parse(localStorage.getItem("sessionData"));
   const [loadedPopularPosts, setLoadedPopularPosts] = useState();
   const [loadedPosts, setLoadedPosts] = useState();
   const [isLoading, setIsLoading] = useState(false);
-  const [limit, setLimit] = useState(3);
-  const [page, setPage] = useState(storedData ? storedData.postPage : 0);
-  const [totalPages, setTotalPages] = useState("");
-  const pagesArray = getPagesArray(totalPages);
+  const { limit, page, pagesArray, updateTotalCount, changePage } =
+    usePagination({ initialLimit: 3 });
 
   const fetchPopularPosts = async () => {
     try {
@@ -46,7 +43,7 @@ const HomePage = () => {
         page,
       });
 
-      setTotalPages(getPageCount(totalCount, limit));
+      updateTotalCount(totalCount);
       setLoadedPosts(responseData.posts);
       setIsLoading(false);
     } catch (err) {
@@ -62,12 +59,8 @@ const HomePage = () => {
     fetchPopularPosts();
   }, []);
 
-  const changePageHandler = (page) => {
-    setPage(page);
-    console.log("Page " + page);
-    fetchPosts(limit, page);
-
-    localStorage.setItem("sessionData", JSON.stringify({ postPage: page }));
+  const changePageHandler = (nextPage) => {
+    changePage(nextPage, fetchPosts);
   };
 
   return (

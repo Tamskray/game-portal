@@ -3,7 +3,7 @@ import { postsApi } from "../api/postsApi";
 import { usersApi } from "../api/usersApi";
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
-import { getPageCount, getPagesArray } from "../utils/pages";
+import { usePagination } from "../hooks/pagination-hook";
 
 import Button from "../components/UI/Button/Button";
 import { useParams } from "react-router-dom";
@@ -18,15 +18,12 @@ import { VscHeartFilled } from "react-icons/vsc";
 
 const UserPostsPage = () => {
   const params = useParams();
-  const storedData = JSON.parse(localStorage.getItem("sessionData"));
   const [loadedPosts, setLoadedPosts] = useState();
   const [loadedCreator, setLoadedCreator] = useState();
   const [isLoading, setIsLoading] = useState(false);
-  const [limit, setLimit] = useState(4);
-  const [page, setPage] = useState(storedData ? storedData.postPage : 0);
-  const [totalPages, setTotalPages] = useState("");
+  const { limit, page, setPage, pagesArray, updateTotalCount, changePage } =
+    usePagination({ initialLimit: 4 });
   const [totalPostsCount, setTotalPostsCount] = useState();
-  const pagesArray = getPagesArray(totalPages);
   const [postsLikesCount, setPostsLikesCount] = useState();
 
   const fetchPosts = async (limit = 0, page = 0) => {
@@ -39,7 +36,7 @@ const UserPostsPage = () => {
       );
 
       setTotalPostsCount(totalCount);
-      setTotalPages(getPageCount(totalCount, limit));
+      updateTotalCount(totalCount);
       setPostsLikesCount(responseData.likesCount);
       setLoadedPosts(responseData.posts);
       setIsLoading(false);
@@ -67,12 +64,8 @@ const UserPostsPage = () => {
     // console.log("First uses post render");
   }, []);
 
-  const changePageHandler = (page) => {
-    setPage(page);
-    console.log("Page " + page);
-    fetchPosts(limit, page);
-
-    localStorage.setItem("sessionData", JSON.stringify({ postPage: page }));
+  const changePageHandler = (nextPage) => {
+    changePage(nextPage, fetchPosts);
   };
 
   return (
