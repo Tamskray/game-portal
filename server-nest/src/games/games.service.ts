@@ -1,8 +1,8 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
-import * as fs from 'fs';
 import { Model } from 'mongoose';
+import { FilesService } from '../files/files.service';
 import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { Game, GameDocument } from './schemas/game.schema';
@@ -12,16 +12,8 @@ export class GamesService {
   constructor(
     @InjectModel(Game.name) private readonly gameModel: Model<GameDocument>,
     private readonly configService: ConfigService,
+    private readonly filesService: FilesService,
   ) {}
-
-  private removeFileIfExists(filePath?: string | null): void {
-    if (!filePath) return;
-    fs.unlink(filePath, (err) => {
-      if (err) {
-        console.error('Failed to delete image:', err);
-      }
-    });
-  }
 
   async getGames() {
     try {
@@ -138,7 +130,7 @@ export class GamesService {
   }
 
   async createGame(dto: CreateGameDto, file?: Express.Multer.File) {
-    const imagePath = file ? file.path.replace(/\\/g, '/') : undefined;
+    const imagePath = file ? this.filesService.normalizePath(file.path) : undefined;
 
     const newGame = new this.gameModel({
       title: dto.title,
@@ -154,7 +146,7 @@ export class GamesService {
     try {
       await newGame.save();
     } catch (err) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Creating game failed, please try again later', err },
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -173,7 +165,7 @@ export class GamesService {
     try {
       game = await this.gameModel.findById(gameId).exec();
     } catch (err) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Something went wrong, could not find a game', err },
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -181,7 +173,7 @@ export class GamesService {
     }
 
     if (!game) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Could not find game for this id' },
         HttpStatus.NOT_FOUND,
@@ -189,8 +181,8 @@ export class GamesService {
     }
 
     if (file) {
-      this.removeFileIfExists(game.image);
-      game.image = file.path.replace(/\\/g, '/');
+      this.filesService.removeFileIfExists(game.image);
+      game.image = this.filesService.normalizePath(file.path);
     }
 
     game.title = dto.title;
@@ -220,7 +212,7 @@ export class GamesService {
       );
     }
 
-    this.removeFileIfExists(game.image);
+    this.filesService.removeFileIfExists(game.image);
     await this.gameModel.findByIdAndDelete(gameId).exec();
 
     return { message: 'Game deleted succesfully' };

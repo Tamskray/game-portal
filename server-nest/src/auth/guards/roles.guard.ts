@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { ROLES_KEY } from '../decorators/roles.decorator';
-import { JwtPayload } from './auth.guard';
+import { JwtPayload } from './jwt-auth.guard';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -34,27 +34,31 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const authHeader: string | undefined = req.headers?.authorization;
-    const token = authHeader?.split(' ')[1];
+    let userRoles: string[] | undefined = req.userData?.roles;
 
-    if (!token) {
-      throw new HttpException(
-        { message: 'User is not authorized' },
-        HttpStatus.FORBIDDEN,
-      );
-    }
+    if (!userRoles) {
+      const authHeader: string | undefined = req.headers?.authorization;
+      const token = authHeader?.split(' ')[1];
 
-    let userRoles: string[] = [];
-    try {
-      const decoded = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: this.configService.get<string>('JWT_KEY'),
-      });
-      userRoles = decoded.roles || [];
-    } catch {
-      throw new HttpException(
-        { message: 'User is not authorized' },
-        HttpStatus.FORBIDDEN,
-      );
+      if (!token) {
+        throw new HttpException(
+          { message: 'User is not authorized' },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+
+      try {
+        const decoded = await this.jwtService.verifyAsync<JwtPayload>(token, {
+          secret: this.configService.get<string>('JWT_KEY'),
+        });
+        req.userData = decoded;
+        userRoles = decoded.roles || [];
+      } catch {
+        throw new HttpException(
+          { message: 'User is not authorized' },
+          HttpStatus.FORBIDDEN,
+        );
+      }
     }
 
     const hasRole = userRoles.some((role) => requiredRoles.includes(role));

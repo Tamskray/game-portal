@@ -17,8 +17,10 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
-import { multerImageOptions } from '../common/config/multer.config';
-import { AuthGuard } from '../common/guards/auth.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { multerImageOptions } from '../files/multer.config';
 import { CreatePostDto } from './dto/create-post.dto';
 import { LikePostDto } from './dto/like-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
@@ -106,7 +108,8 @@ export class PostsController {
   }
 
   @Post()
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'OWNER')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('image', multerImageOptions))
   createPost(
@@ -118,13 +121,14 @@ export class PostsController {
   }
 
   @Patch(':pid/like')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard)
   updatePostLike(@Param('pid') pid: string, @Body() dto: LikePostDto) {
     return this.postsService.updatePostLike(pid, dto.userId);
   }
 
   @Patch(':pid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'OWNER')
   @UseInterceptors(FileInterceptor('image', multerImageOptions))
   updatePost(
     @Param('pid') pid: string,
@@ -136,7 +140,8 @@ export class PostsController {
   }
 
   @Delete(':pid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'OWNER')
   deletePost(@Param('pid') pid: string) {
     return this.postsService.deletePost(pid);
   }

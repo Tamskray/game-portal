@@ -13,7 +13,7 @@ export interface JwtPayload {
 }
 
 @Injectable()
-export class AuthGuard extends PassportAuthGuard('jwt') {
+export class JwtAuthGuard extends PassportAuthGuard('jwt') {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest();
     if (req.method === 'OPTIONS') {

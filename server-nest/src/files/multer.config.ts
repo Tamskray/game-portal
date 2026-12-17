@@ -1,7 +1,7 @@
-import { diskStorage } from 'multer';
-import { v1 as uuidv1 } from 'uuid';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
+import { diskStorage } from 'multer';
+import { v1 as uuidv1 } from 'uuid';
 
 const MIME_TYPE_MAP: Record<string, string> = {
   'image/png': 'png',

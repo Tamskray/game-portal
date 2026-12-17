@@ -3,11 +3,8 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   Patch,
-  Post,
   Query,
   Req,
   Res,
@@ -17,11 +14,11 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
-import { multerImageOptions } from '../common/config/multer.config';
-import { AuthGuard } from '../common/guards/auth.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { multerImageOptions } from '../files/multer.config';
 import { ChangeRoleDto } from './dto/change-role.dto';
-import { LoginDto } from './dto/login.dto';
-import { SignupDto } from './dto/signup.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
 
@@ -30,12 +27,14 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  getUsers(@Query('token') token?: string) {
-    return this.usersService.getUsers(token);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('OWNER')
+  getUsers() {
+    return this.usersService.getUsers();
   }
 
   @Get('profile/:uid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard)
   async getUserProfileInfoById(
     @Param('uid') uid: string,
     @Res({ passthrough: true }) res: Response,
@@ -54,21 +53,8 @@ export class UsersController {
     return this.usersService.getUserById(uid);
   }
 
-  @Post('signup')
-  @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(FileInterceptor('image', multerImageOptions))
-  signup(@Body() dto: SignupDto, @UploadedFile() file?: Express.Multer.File) {
-    return this.usersService.signup(dto, file);
-  }
-
-  @Post('login')
-  @HttpCode(HttpStatus.CREATED)
-  login(@Body() dto: LoginDto) {
-    return this.usersService.login(dto);
-  }
-
   @Patch('update-profile/:uid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(FileInterceptor('image', multerImageOptions))
   updateUserProfile(
     @Param('uid') uid: string,
@@ -85,11 +71,15 @@ export class UsersController {
   }
 
   @Patch('role/:uid')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('OWNER')
   changeUserRole(@Param('uid') uid: string, @Body() dto: ChangeRoleDto) {
     return this.usersService.changeUserRole(uid, dto.newRole);
   }
 
   @Delete(':uid')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('OWNER')
   deleteUser(@Param('uid') uid: string) {
     return this.usersService.deleteUser(uid);
   }

@@ -14,8 +14,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { multerImageOptions } from '../common/config/multer.config';
-import { AuthGuard } from '../common/guards/auth.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { multerImageOptions } from '../files/multer.config';
 import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { GamesService } from './games.service';
@@ -40,7 +42,8 @@ export class GamesController {
   }
 
   @Post()
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'OWNER')
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(FileInterceptor('image', multerImageOptions))
   createGame(
@@ -51,7 +54,8 @@ export class GamesController {
   }
 
   @Patch(':gid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'OWNER')
   @UseInterceptors(FileInterceptor('image', multerImageOptions))
   updateGame(
     @Param('gid') gid: string,
@@ -62,7 +66,8 @@ export class GamesController {
   }
 
   @Delete(':gid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'OWNER')
   deleteGame(@Param('gid') gid: string) {
     return this.gamesService.deleteGame(gid);
   }

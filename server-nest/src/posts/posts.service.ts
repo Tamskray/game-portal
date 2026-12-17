@@ -1,12 +1,16 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import * as fs from 'fs';
 import { Model } from 'mongoose';
 import { Comment, CommentDocument } from '../comments/schemas/comment.schema';
+import { FilesService } from '../files/files.service';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { Post, PostDocument } from './schemas/post.schema';
+import {
+  POST_SEARCH_STRATEGY,
+  PostSearchStrategy,
+} from './strategies/post-search.strategy';
 
 @Injectable()
 export class PostsService {
@@ -15,16 +19,10 @@ export class PostsService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(Comment.name)
     private readonly commentModel: Model<CommentDocument>,
+    private readonly filesService: FilesService,
+    @Inject(POST_SEARCH_STRATEGY)
+    private readonly searchStrategy: PostSearchStrategy,
   ) {}
-
-  private removeFileIfExists(filePath?: string | null): void {
-    if (!filePath) return;
-    fs.unlink(filePath, (err) => {
-      if (err) {
-        console.error('Failed to delete image:', err);
-      }
-    });
-  }
 
   async getPosts(
     filter: { rubric?: string; creator?: string },
@@ -123,34 +121,7 @@ export class PostsService {
         return '';
       }
 
-      const posts = await this.postModel
-        .aggregate([
-          {
-            $search: {
-              index: 'default',
-              autocomplete: {
-                query: searchQuery,
-                path: 'title',
-              },
-            },
-          },
-          { $limit: 5 },
-          {
-            $project: {
-              _id: 1,
-              title: 1,
-              rubric: 1,
-              description: 1,
-              content: 1,
-              likes: 1,
-              comments: 1,
-              creator: 1,
-              date: 1,
-              image: 1,
-            },
-          },
-        ])
-        .exec();
+      const posts = await this.searchStrategy.search(searchQuery);
 
       if (posts.length === 0 && searchQuery.length > 2) {
         return 'Нічого не знайдено';
@@ -172,14 +143,14 @@ export class PostsService {
   ) {
     const user = await this.userModel.findById(userId).exec();
     if (!user) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Could not find user for provided id' },
         HttpStatus.NOT_FOUND,
       );
     }
 
-    const imagePath = file ? file.path.replace(/\\/g, '/') : undefined;
+    const imagePath = file ? this.filesService.normalizePath(file.path) : undefined;
 
     const newPost = new this.postModel({
       title: dto.title,
@@ -199,7 +170,7 @@ export class PostsService {
         .findByIdAndUpdate(userId, { $push: { posts: newPost.id } })
         .exec();
     } catch (err) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Creating post failed, please try again later', err },
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -219,7 +190,7 @@ export class PostsService {
     try {
       post = await this.postModel.findById(postId).exec();
     } catch (err) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Something went wrong, could not find a post', err },
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -227,7 +198,7 @@ export class PostsService {
     }
 
     if (!post) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'Could not find post for provided id' },
         HttpStatus.NOT_FOUND,
@@ -235,7 +206,7 @@ export class PostsService {
     }
 
     if (post.creator.toString() !== userId) {
-      this.removeFileIfExists(file?.path);
+      this.filesService.removeFileIfExists(file?.path);
       throw new HttpException(
         { message: 'You are not allowed to edit this post' },
         HttpStatus.FORBIDDEN,
@@ -243,8 +214,8 @@ export class PostsService {
     }
 
     if (file) {
-      this.removeFileIfExists(post.image);
-      post.image = file.path.replace(/\\/g, '/');
+      this.filesService.removeFileIfExists(post.image);
+      post.image = this.filesService.normalizePath(file.path);
     }
 
     post.title = dto.title;
@@ -331,7 +302,7 @@ export class PostsService {
       .findByIdAndUpdate(post.creator, { $pull: { posts: postId } })
       .exec();
 
-    this.removeFileIfExists(post.image);
+    this.filesService.removeFileIfExists(post.image);
     await this.postModel.findByIdAndDelete(postId).exec();
 
     return { message: 'Post deleted succesfully' };

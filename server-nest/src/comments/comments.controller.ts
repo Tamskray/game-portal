@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Response } from 'express';
-import { AuthGuard } from '../common/guards/auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CommentsService } from './comments.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 
@@ -36,14 +36,14 @@ export class CommentsController {
   }
 
   @Post()
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   createComment(@Req() req: any, @Body() dto: CreateCommentDto) {
     return this.commentsService.createComment(req.userData.userId, dto);
   }
 
   @Delete(':cid')
-  @UseGuards(AuthGuard)
+  @UseGuards(JwtAuthGuard)
   deleteComment(@Param('cid') cid: string, @Req() req: any) {
     return this.commentsService.deleteComment(cid, req.userData.userId);
   }
