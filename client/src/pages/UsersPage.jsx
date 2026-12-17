@@ -16,7 +16,10 @@ const UsersPage = () => {
   const fetchUsers = useCallback(async (token) => {
     try {
       const responseData = await sendRequest(
-        `${process.env.REACT_APP_API_URL}/users?token=${token}`
+        `${process.env.REACT_APP_API_URL}/users`,
+        "GET",
+        null,
+        { Authorization: "Bearer " + token }
       );
 
       setLoadedUsers(responseData);

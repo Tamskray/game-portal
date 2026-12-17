@@ -37,13 +37,6 @@ export class CommentsService {
       );
     }
 
-    if (!comments || comments.length === 0) {
-      throw new HttpException(
-        { message: 'Could not find comments for the provided post id' },
-        HttpStatus.NOT_FOUND,
-      );
-    }
-
     return { totalCount, comments };
   }
 

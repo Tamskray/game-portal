@@ -78,7 +78,7 @@ const LoginPage = () => {
     if (isLoginMode) {
       try {
         const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/login`,
+          `${process.env.REACT_APP_API_URL}/auth/login`,
           "POST",
           JSON.stringify({
             email: formState.inputs.email.value,
@@ -108,7 +108,7 @@ const LoginPage = () => {
         // console.log(formState.inputs.image.value);
 
         const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/signup`,
+          `${process.env.REACT_APP_API_URL}/auth/signup`,
           "POST",
           formData
         );
