@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getPageCount, getPagesArray } from "../utils/pages";
 import { useNavigate } from "react-router-dom";
+import { postsApi } from "../api/postsApi";
 
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
@@ -29,12 +30,7 @@ const HomePage = () => {
 
   const fetchPopularPosts = async () => {
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/posts/popular-posts`
-      );
-
-      const responseData = await response.json();
-
+      const responseData = await postsApi.getPopularPosts();
       setLoadedPopularPosts(responseData);
     } catch (err) {
       console.log(err);
@@ -45,21 +41,12 @@ const HomePage = () => {
     try {
       setIsLoading(true);
 
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/posts?limit=${limit}&page=${page}`
-      );
+      const { data: responseData, totalCount } = await postsApi.getPosts({
+        limit,
+        page,
+      });
 
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.log(responseData.message);
-      }
-
-      const totalCount = response.headers.get("X-Total-Count");
       setTotalPages(getPageCount(totalCount, limit));
-
-      console.log(responseData);
-
       setLoadedPosts(responseData.posts);
       setIsLoading(false);
     } catch (err) {

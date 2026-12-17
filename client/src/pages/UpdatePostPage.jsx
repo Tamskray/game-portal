@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { postsApi } from "../api/postsApi";
 import { useHttpClient } from "../hooks/http-hook";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "../hooks/form-hook";
@@ -18,7 +19,7 @@ import ImageUpload from "../components/image-upload/ImageUpload";
 
 const UpdatePostPage = () => {
   const auth = useContext(AuthContext);
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
   const [loadedPost, setLoadedPost] = useState();
   const params = useParams();
   const navigate = useNavigate();
@@ -56,8 +57,8 @@ const UpdatePostPage = () => {
   useEffect(() => {
     const fetchPost = async () => {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/posts/${params.postId}`
+        const responseData = await execute((signal) =>
+          postsApi.getPostById(params.postId, signal)
         );
         setLoadedPost(responseData);
         setFormData(
@@ -99,7 +100,7 @@ const UpdatePostPage = () => {
     };
 
     fetchPost();
-  }, [sendRequest, params.postId, setFormData]);
+  }, [execute, params.postId, setFormData]);
 
   const postUpdateSubmitHandler = async (event) => {
     event.preventDefault();
@@ -115,11 +116,8 @@ const UpdatePostPage = () => {
       );
       formData.append("image", formState.inputs.image.value);
 
-      await sendRequest(
-        `${process.env.REACT_APP_API_URL}/posts/${params.postId}`,
-        "PATCH",
-        formData,
-        { Authorization: "Bearer " + auth.token }
+      await execute((signal) =>
+        postsApi.updatePost(params.postId, formData, auth.token, signal)
       );
 
       navigate("/");

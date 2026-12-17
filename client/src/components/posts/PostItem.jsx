@@ -1,4 +1,6 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
+import { postsApi } from "../../api/postsApi";
+import { usersApi } from "../../api/usersApi";
 import { useHttpClient } from "../../hooks/http-hook";
 import Button from "../UI/Button/Button";
 import { AuthContext } from "../../context/auth-context";
@@ -45,7 +47,7 @@ const PostItem = ({
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
   const [loadedUser, setLoadedUser] = useState();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const [likeCount, setLikeCount] = useState(Object.keys(likes).length);
 
@@ -59,8 +61,8 @@ const PostItem = ({
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/${creator}`
+        const responseData = await execute((signal) =>
+          usersApi.getUserById(creator, signal)
         );
 
         setLoadedUser(responseData);
@@ -70,7 +72,7 @@ const PostItem = ({
     };
 
     fetchUser();
-  }, [sendRequest]);
+  }, [execute, creator]);
 
   const showDeleteWarningHandler = () => {
     setShowConfirmDeleteModal(true);
@@ -83,10 +85,7 @@ const PostItem = ({
   const confirmDeleteHandler = async () => {
     setShowConfirmDeleteModal(false);
 
-    await fetch(`${process.env.REACT_APP_API_URL}/posts/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: "Bearer " + auth.token },
-    });
+    await postsApi.deletePost(id, auth.token);
   };
 
   const deleteModalHeader = (

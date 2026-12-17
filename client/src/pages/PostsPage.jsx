@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getPageCount, getPagesArray } from "../utils/pages";
+import { postsApi } from "../api/postsApi";
 
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
@@ -25,21 +26,13 @@ const PostsPage = ({ rubric }) => {
   const fetchPosts = async (limit = 0, page = 0) => {
     try {
       setIsLoading(true);
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/posts/${rubric}?limit=${limit}&page=${page}`
-      );
+      const { data: responseData, totalCount } = await postsApi.getPosts({
+        rubric,
+        limit,
+        page,
+      });
 
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.log(responseData.message);
-      }
-
-      const totalCount = response.headers.get("X-Total-Count");
       setTotalPages(getPageCount(totalCount, limit));
-
-      console.log(responseData);
-
       setLoadedPosts(responseData.posts);
       setIsLoading(false);
     } catch (err) {

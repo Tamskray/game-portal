@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { gamesApi } from "../../api/gamesApi";
 
 import cl from "./SearchGames.module.css";
 
@@ -9,16 +10,15 @@ const SearchGames = ({ closeModal }) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const searchGames = async (search) => {
-    const searchValue = search;
-    setIsLoading(true);
-
-    const response = await fetch(
-      `${process.env.REACT_APP_API_URL}/games/search?q=${searchValue}`
-    );
-
-    const responseData = await response.json();
-    setSearchedGames(responseData);
-    setIsLoading(false);
+    try {
+      setIsLoading(true);
+      const responseData = await gamesApi.searchGames(search);
+      setSearchedGames(responseData);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { postsApi } from "../api/postsApi";
+import { usersApi } from "../api/usersApi";
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
 import { getPageCount, getPagesArray } from "../utils/pages";
@@ -31,22 +33,13 @@ const UserPostsPage = () => {
     try {
       setIsLoading(true);
 
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/posts/user/${params.userId}?limit=${limit}&page=${page}`
+      const { data: responseData, totalCount } = await postsApi.getUserPosts(
+        params.userId,
+        { limit, page }
       );
 
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.log(responseData.message);
-      }
-
-      const totalCount = response.headers.get("X-Total-Count");
-      //   console.log(response.headers.get("X-Total-Count"));
       setTotalPostsCount(totalCount);
       setTotalPages(getPageCount(totalCount, limit));
-
-      console.log(responseData.posts);
       setPostsLikesCount(responseData.likesCount);
       setLoadedPosts(responseData.posts);
       setIsLoading(false);
@@ -58,12 +51,8 @@ const UserPostsPage = () => {
 
   const fetchCreator = async () => {
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/users/${params.userId}`
-      );
-      const responseData = await response.json();
+      const responseData = await usersApi.getUserById(params.userId);
       setLoadedCreator(responseData);
-      console.log(loadedCreator);
     } catch (err) {
       console.log(err);
     }

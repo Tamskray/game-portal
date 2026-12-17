@@ -1,4 +1,5 @@
 import React, { useContext } from "react";
+import { usersApi } from "../../api/usersApi";
 import { useForm } from "../../hooks/form-hook";
 import { useHttpClient } from "../../hooks/http-hook";
 import { AuthContext } from "../../context/auth-context";
@@ -15,7 +16,7 @@ import ServerError from "../UI/serverError/ServerError";
 const UpdateUserProfile = ({ user, closeModal, refreshInfo }) => {
   const auth = useContext(AuthContext);
 
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const [formState, inputHandler] = useForm(
     {
@@ -47,11 +48,8 @@ const UpdateUserProfile = ({ user, closeModal, refreshInfo }) => {
         formState.inputs.email.value
       );
 
-      await sendRequest(
-        `${process.env.REACT_APP_API_URL}/users/update-profile/${user.userId}`,
-        "PATCH",
-        formData,
-        { Authorization: "Bearer " + auth.token }
+      await execute((signal) =>
+        usersApi.updateProfile(user.userId, formData, auth.token, signal)
       );
 
       !error && closeModal();

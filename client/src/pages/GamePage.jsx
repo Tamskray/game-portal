@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { gamesApi } from "../api/gamesApi";
 
 import Carousel from "nuka-carousel";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
@@ -21,14 +22,9 @@ const GamePage = () => {
   const fetchGame = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/games/${params.gameId}`
-      );
-
-      const responseData = await response.json();
+      const responseData = await gamesApi.getGameById(params.gameId);
       setLoadedGame(responseData);
 
-      console.log(responseData);
       setIsLoading(false);
     } catch (err) {
       console.log(err);

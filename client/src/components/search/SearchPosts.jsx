@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { postsApi } from "../../api/postsApi";
 
 import cl from "./SearchPosts.module.css";
 
@@ -9,17 +10,15 @@ const SearchPosts = ({ closeModal }) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const searchPosts = async (search) => {
-    const searchValue = search;
-    setIsLoading(true);
-
-    const response = await fetch(
-      `${process.env.REACT_APP_API_URL}/posts/search?q=${searchValue}`
-    );
-
-    const responseData = await response.json();
-    setSearchedPosts(responseData);
-    setIsLoading(false);
-    // console.log(searchedPosts);
+    try {
+      setIsLoading(true);
+      const responseData = await postsApi.searchPosts(search);
+      setSearchedPosts(responseData);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {

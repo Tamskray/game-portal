@@ -1,4 +1,5 @@
 import React, { useState, useContext } from "react";
+import { postsApi } from "../api/postsApi";
 import { AuthContext } from "../context/auth-context";
 import { useNavigate } from "react-router-dom";
 import { useHttpClient } from "../hooks/http-hook";
@@ -18,7 +19,7 @@ import "react-draft-wysiwyg/dist/react-draft-wysiwyg.css";
 const NewPostPage = () => {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const [editorState, setEditorState] = useState(() =>
     EditorState.createEmpty()
@@ -62,13 +63,8 @@ const NewPostPage = () => {
       );
       formData.append("image", formState.inputs.image.value);
 
-      await sendRequest(
-        `${process.env.REACT_APP_API_URL}/posts`,
-        "POST",
-        formData,
-        {
-          Authorization: "Bearer " + auth.token,
-        }
+      await execute((signal) =>
+        postsApi.createPost(formData, auth.token, signal)
       );
       navigate("/");
     } catch (err) {

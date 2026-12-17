@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { usersApi } from "../../api/usersApi";
 import { useHttpClient } from "../../hooks/http-hook";
 
 import "./PostCreator.css";
@@ -23,7 +24,7 @@ const monthNames = [
 const PostCreator = ({ creatorId, date, avatarWidth, avatarHeight }) => {
   const navigate = useNavigate();
   const [loadedCreator, setLoadedCreator] = useState();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const postDate = new Date(date);
   const publishedDate = `${postDate.getDate()} ${
@@ -33,8 +34,8 @@ const PostCreator = ({ creatorId, date, avatarWidth, avatarHeight }) => {
   useEffect(() => {
     const fetchCreator = async () => {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/${creatorId}`
+        const responseData = await execute((signal) =>
+          usersApi.getUserById(creatorId, signal)
         );
         setLoadedCreator(responseData);
       } catch (err) {
@@ -43,7 +44,7 @@ const PostCreator = ({ creatorId, date, avatarWidth, avatarHeight }) => {
     };
 
     fetchCreator();
-  }, [sendRequest]);
+  }, [execute, creatorId]);
 
   return (
     <>

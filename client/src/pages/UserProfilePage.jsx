@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
+import { usersApi } from "../api/usersApi";
 import { AuthContext } from "../context/auth-context";
 
 import { getPageCount, getPagesArray } from "../utils/pages";
@@ -33,27 +34,13 @@ const UserProfilePage = () => {
     try {
       setIsLoading(true);
 
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/users/profile/${params.uid}?limit=${limit}&page=${page}`,
-        {
-          headers: {
-            Authorization: "Bearer " + auth.token,
-            // "Content-Type": "application/json",
-          },
-        }
+      const { data: responseData, totalCount } = await usersApi.getUserProfile(
+        params.uid,
+        { limit, page },
+        auth.token
       );
 
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.log(responseData.message);
-      }
-
-      const totalCount = response.headers.get("X-Total-Count");
       setTotalPages(getPageCount(totalCount, limit));
-
-      console.log(responseData);
-
       setLoadedUser(responseData);
       setIsLoading(false);
     } catch (err) {

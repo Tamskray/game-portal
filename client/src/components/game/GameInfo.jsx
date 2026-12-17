@@ -1,4 +1,5 @@
 import React, { useContext, useState } from "react";
+import { gamesApi } from "../../api/gamesApi";
 import { AuthContext } from "../../context/auth-context";
 
 import Button from "../UI/Button/Button";
@@ -28,13 +29,7 @@ const GameInfo = ({ cl, loadedGame }) => {
   const confirmDeleteHandler = async () => {
     setShowConfirmDeleteModal(false);
 
-    await fetch(
-      `${process.env.REACT_APP_API_URL}/games/${loadedGame.game._id}`,
-      {
-        method: "DELETE",
-        headers: { Authorization: "Bearer " + auth.token },
-      }
-    );
+    await gamesApi.deleteGame(loadedGame.game._id, auth.token);
 
     redirect("");
   };
