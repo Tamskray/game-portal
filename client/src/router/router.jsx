@@ -23,6 +23,9 @@ const withSuspense = (element) => (
   <Suspense fallback={<LoadingSpinner asOverlay />}>{element}</Suspense>
 );
 
+const ADMIN = "ADMIN";
+const OWNER = "OWNER";
+
 export const router = createBrowserRouter([
   {
     element: <Layout />,
@@ -77,9 +80,8 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Protected routes (ADMIN / OWNER)
       {
-        element: <ProtectedRoute allowedRoles={["ADMIN", "OWNER"]} />,
+        element: <ProtectedRoute allowedRoles={[ADMIN, OWNER]} />,
         children: [
           {
             path: "/new-post",
@@ -100,9 +102,8 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Protected routes (OWNER only)
       {
-        element: <ProtectedRoute allowedRoles={["OWNER"]} />,
+        element: <ProtectedRoute allowedRoles={[OWNER]} />,
         children: [
           {
             path: "/users",
