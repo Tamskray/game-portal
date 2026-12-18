@@ -13,8 +13,6 @@ import Button from "../components/UI/Button/Button";
 import ServerError from "../components/UI/serverError/ServerError";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
 
-// test
-
 const LoginPage = () => {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
