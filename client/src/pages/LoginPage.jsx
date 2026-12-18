@@ -4,11 +4,7 @@ import { AuthContext } from "../context/auth-context";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useHttpClient } from "../hooks/http-hook";
 import { useForm } from "../hooks/form-hook";
-import {
-  VALIDATOR_EMAIL,
-  VALIDATOR_MINLENGTH,
-  VALIDATOR_MAXLENGTH,
-} from "../utils/validators";
+import { VALIDATOR_EMAIL, VALIDATOR_MINLENGTH, VALIDATOR_MAXLENGTH } from "../utils/validators";
 
 import ImageUpload from "../components/image-upload/ImageUpload";
 import { Transition } from "react-transition-group";
@@ -16,6 +12,8 @@ import Input from "../components/UI/input/Input";
 import Button from "../components/UI/Button/Button";
 import ServerError from "../components/UI/serverError/ServerError";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
+
+// test
 
 const LoginPage = () => {
   const auth = useContext(AuthContext);
@@ -37,7 +35,7 @@ const LoginPage = () => {
         isValid: false,
       },
     },
-    false
+    false,
   );
 
   const switchModeHandler = () => {
@@ -49,7 +47,7 @@ const LoginPage = () => {
           username: undefined,
           image: undefined,
         },
-        formState.inputs.email.isValid && formState.inputs.password.isValid
+        formState.inputs.email.isValid && formState.inputs.password.isValid,
       );
     } else {
       setFormData(
@@ -64,7 +62,7 @@ const LoginPage = () => {
             isValid: true,
           },
         },
-        false
+        false,
       );
     }
 
@@ -84,8 +82,8 @@ const LoginPage = () => {
               email: formState.inputs.email.value,
               password: formState.inputs.password.value,
             },
-            signal
-          )
+            signal,
+          ),
         );
 
         auth.login(responseData.userId, responseData.token, responseData.role);
@@ -102,9 +100,7 @@ const LoginPage = () => {
         formData.append("password", formState.inputs.password.value);
         formData.append("image", formState.inputs.image.value);
 
-        const responseData = await execute((signal) =>
-          authApi.signup(formData, signal)
-        );
+        const responseData = await execute((signal) => authApi.signup(formData, signal));
 
         auth.login(responseData.userId, responseData.token, responseData.role);
 
