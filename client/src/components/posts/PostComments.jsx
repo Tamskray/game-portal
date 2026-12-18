@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
+import { commentsApi } from "../../api/commentsApi";
 import { useForm } from "../../hooks/form-hook";
 import { AuthContext } from "../../context/auth-context";
 import { VALIDATOR_REQUIRE } from "../../utils/validators";
@@ -12,7 +13,7 @@ import { useHttpClient } from "../../hooks/http-hook";
 import LoadingSpinner from "../UI/loadingSpinner/LoadingSpinner";
 import CommentsList from "./comments/CommentsList";
 import CommentItem from "./comments/CommentItem";
-import { getPageCount, getPagesArray } from "../../utils/pages";
+import { usePagination } from "../../hooks/pagination-hook";
 
 const PostComments = ({ postId, comments }) => {
   const auth = useContext(AuthContext);
@@ -30,25 +31,18 @@ const PostComments = ({ postId, comments }) => {
     false
   );
 
-  const [limit, setLimit] = useState(2);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState("");
-  let pagesArray = getPagesArray(totalPages);
+  const { limit, page, pagesArray, updateTotalCount, changePage } =
+    usePagination({ initialLimit: 2, persistSession: false });
 
   // console.log(pagesArray);
   const [loadedAllComments, setLoadedAllComments] = useState();
 
   const fetchAllComments = async (limit = 0, page = 0) => {
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/comments/post/${postId}?limit=${limit}&page=${page}`
-      );
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        // throw new Error(responseData.message);
-        console.log(responseData.message);
-      }
+      const { data: responseData } = await commentsApi.getByPostId(postId, {
+        limit,
+        page,
+      });
 
       setLoadedAllComments(responseData);
     } catch (err) {
@@ -58,59 +52,36 @@ const PostComments = ({ postId, comments }) => {
 
   useEffect(() => {
     fetchAllComments();
-    console.log("all comments fetched");
   }, []);
 
   const fetchComments = useCallback(async (limit = 2, page = 0) => {
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/comments/post/${postId}?limit=${limit}&page=${page}`
+      const { data: responseData, totalCount } = await commentsApi.getByPostId(
+        postId,
+        { limit, page }
       );
 
-      const responseData = await response.json();
-
-      // mb try check if comment by user exist
-
-      if (!response.ok) {
-        throw new Error(responseData.message);
-      }
-      // console.log(response.json());
-      const totalCount = response.headers.get("X-Total-Count");
-      setTotalPages(getPageCount(totalCount, limit));
-
-      // console.log(responseData);
-
+      updateTotalCount(totalCount);
       setLoadedComments(responseData);
-      console.log(responseData);
     } catch (err) {
       console.log(err);
     }
-  }, []);
+  }, [postId, updateTotalCount]);
 
   useEffect(() => {
-    console.log("refresh comments");
-
     fetchComments(limit, page);
   }, [fetchComments]);
-
-  // totalPages && console.log(totalPages);
 
   const commentSubmitHandler = async (event) => {
     event.preventDefault();
     try {
-      await fetch(`${process.env.REACT_APP_API_URL}/comments`, {
-        method: "POST",
-        body: JSON.stringify({
+      await commentsApi.createComment(
+        {
           content: formState.inputs.content.value,
           postId: postId,
-          // creatorId: auth.userId,
-        }),
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + auth.token,
         },
-        // body: formData,
-      });
+        auth.token
+      );
 
       fetchAllComments();
       fetchComments();
@@ -187,10 +158,8 @@ const PostComments = ({ postId, comments }) => {
   //   // );
   // }, [commentSubmitHandler]);
 
-  const changePageHandler = (page) => {
-    setPage(page);
-    console.log("Page " + page);
-    fetchComments(limit, page);
+  const changePageHandler = (nextPage) => {
+    changePage(nextPage, fetchComments);
   };
 
   return (

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { gamesApi } from "../api/gamesApi";
 import { useAuth } from "../hooks/auth-hook";
 import { AuthContext } from "../context/auth-context";
 import { useForm } from "../hooks/form-hook";
@@ -15,7 +16,7 @@ import ImageUpload from "../components/image-upload/ImageUpload";
 const NewGamePage = () => {
   const auth = useAuth(AuthContext);
   const navigate = useNavigate();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const [formState, inputHandler] = useForm(
     {
@@ -66,13 +67,8 @@ const NewGamePage = () => {
       formData.append("date", releaseDate);
       formData.append("image", formState.inputs.image.value);
 
-      await sendRequest(
-        `${process.env.REACT_APP_API_URL}/games`,
-        "POST",
-        formData,
-        {
-          Authorization: "Bearer " + auth.token,
-        }
+      await execute((signal) =>
+        gamesApi.createGame(formData, auth.token, signal)
       );
       navigate("/");
     } catch (err) {

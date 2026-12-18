@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { usersApi } from "../api/usersApi";
 import { useHttpClient } from "../hooks/http-hook";
 import { useAuth } from "../hooks/auth-hook";
 import { AuthContext } from "../context/auth-context";
@@ -10,20 +11,23 @@ import UsersList from "../components/users/UsersList";
 const UsersPage = () => {
   const auth = useAuth(AuthContext);
   const [loadedUsers, setLoadedUsers] = useState();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
   const [searchUser, setSearchUser] = useState("");
 
-  const fetchUsers = useCallback(async (token) => {
-    try {
-      const responseData = await sendRequest(
-        `${process.env.REACT_APP_API_URL}/users?token=${token}`
-      );
+  const fetchUsers = useCallback(
+    async (token) => {
+      try {
+        const responseData = await execute((signal) =>
+          usersApi.getUsers(token, signal)
+        );
 
-      setLoadedUsers(responseData);
-    } catch (err) {
-      console.log(err);
-    }
-  }, []);
+        setLoadedUsers(responseData);
+      } catch (err) {
+        console.log(err);
+      }
+    },
+    [execute]
+  );
 
   const updateUserList = () => {
     console.log("Users list updated");
@@ -32,7 +36,7 @@ const UsersPage = () => {
 
   useEffect(() => {
     auth.token && fetchUsers(auth.token);
-  }, [sendRequest, auth.token]);
+  }, [fetchUsers, auth.token]);
 
   const userSearchHandler = (event) => {
     setSearchUser(event.target.value);

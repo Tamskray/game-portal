@@ -1,4 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
+import { commentsApi } from "../../../api/commentsApi";
+import { usersApi } from "../../../api/usersApi";
 import { useHttpClient } from "../../../hooks/http-hook";
 import moment from "moment";
 import { RiDeleteBin7Fill } from "react-icons/ri";
@@ -20,18 +22,17 @@ const CommentItem = ({
   activity,
 }) => {
   const [loadedCommentCreator, setLoadedCommentCreator] = useState();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchCommentCreator = async () => {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/${creatorId}`
+        const responseData = await execute((signal) =>
+          usersApi.getUserById(creatorId, signal)
         );
 
-        // console.log(responseData);
         setLoadedCommentCreator(responseData);
       } catch (err) {
         console.log(err);
@@ -39,7 +40,7 @@ const CommentItem = ({
     };
 
     fetchCommentCreator();
-  }, []);
+  }, [execute, creatorId]);
 
   //   console.log(loadedCommentCreator);
 
@@ -60,11 +61,8 @@ const CommentItem = ({
 
   const confirmDeleteHandler = async () => {
     try {
-      await sendRequest(
-        `${process.env.REACT_APP_API_URL}/comments/${commentId}`,
-        "DELETE",
-        null,
-        { Authorization: "Bearer " + auth.token }
+      await execute((signal) =>
+        commentsApi.deleteComment(commentId, auth.token, signal)
       );
       onDeleteComment(commentId);
     } catch (err) {

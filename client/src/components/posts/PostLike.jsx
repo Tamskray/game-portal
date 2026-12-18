@@ -1,4 +1,5 @@
 import React, { useState, useContext, useEffect } from "react";
+import { postsApi } from "../../api/postsApi";
 import { AuthContext } from "../../context/auth-context";
 import { useNavigate } from "react-router-dom";
 
@@ -18,19 +19,10 @@ const PostLike = ({ likes, postId }) => {
 
   const fetchLikes = async () => {
     try {
-      auth.token &&
-        (await fetch(`${process.env.REACT_APP_API_URL}/posts/${postId}/like`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            userId: auth.userId,
-          }),
-          headers: {
-            Authorization: `Bearer ${auth.token}`,
-            "Content-Type": "application/json; charset=utf-8",
-          },
-        })
-          .then((res) => res.json())
-          .then((res) => setLikeCount(Object.keys(res.likes).length)));
+      if (auth.token) {
+        const res = await postsApi.toggleLike(postId, auth.userId, auth.token);
+        setLikeCount(Object.keys(res.likes).length);
+      }
 
       setIsLiked(!isLiked);
     } catch (err) {

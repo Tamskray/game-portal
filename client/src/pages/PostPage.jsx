@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { postsApi } from "../api/postsApi";
 import { useHttpClient } from "../hooks/http-hook";
 
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
@@ -12,13 +13,13 @@ import cl from "../styles/PostPage.module.css";
 const PostPage = () => {
   const params = useParams();
   const [loadedPost, setLoadedPost] = useState();
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   useEffect(() => {
     const fetchPost = async () => {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/posts/${params.postId}`
+        const responseData = await execute((signal) =>
+          postsApi.getPostById(params.postId, signal)
         );
         setLoadedPost(responseData);
       } catch (err) {
@@ -27,7 +28,7 @@ const PostPage = () => {
     };
 
     fetchPost();
-  }, [sendRequest, params.postId]);
+  }, [execute, params.postId]);
 
   return (
     <>

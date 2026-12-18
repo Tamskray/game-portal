@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { usersApi } from "../../api/usersApi";
 import Avatar from "../UI/avatar/Avatar";
 import Button from "../UI/Button/Button";
 import Modal from "../UI/modal/Modal";
@@ -19,14 +20,7 @@ const UserItem = ({ id, username, email, roles, image, updateUserList }) => {
 
   const submitChangeUserRoleHandler = async () => {
     try {
-      await fetch(`${process.env.REACT_APP_API_URL}/users/role/${id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + auth.token,
-        },
-        body: JSON.stringify({ newRole: selectedUserRole }),
-      });
+      await usersApi.changeRole(id, selectedUserRole, auth.token);
 
       console.log("Role Changed on " + selectedUserRole);
       closeRoleModalHandler();
@@ -59,10 +53,7 @@ const UserItem = ({ id, username, email, roles, image, updateUserList }) => {
   const confirmDeleteHandler = async () => {
     setShowConfirmDeleteModal(false);
 
-    await fetch(`${process.env.REACT_APP_API_URL}/users/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: "Bearer " + auth.token },
-    });
+    await usersApi.deleteUser(id, auth.token);
   };
 
   const modalHeader = (

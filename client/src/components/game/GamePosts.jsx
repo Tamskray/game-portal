@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { postsApi } from "../../api/postsApi";
 import PostList from "../posts/PostList";
 
 import cl from "./GamePosts.module.css";
@@ -7,13 +8,12 @@ const GamePosts = ({ postTitle }) => {
   const [searchedPosts, setSearchedPosts] = useState();
 
   const searchPosts = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_URL}/posts/search?q=${postTitle}`
-    );
-
-    const responseData = await response.json();
-
-    setSearchedPosts(responseData);
+    try {
+      const responseData = await postsApi.searchPosts(postTitle);
+      setSearchedPosts(responseData);
+    } catch (err) {
+      console.log(err);
+    }
   };
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+import "dotenv/config";
 import * as fs from "fs";
 import * as path from "path";
 import express from "express";
@@ -50,10 +51,11 @@ app.use((req, res, next) => {
 
 mongoose
   .connect(
-    `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.juvc9ln.mongodb.net/${process.env.DB_NAME}?retryWrites=true&w=majority`
+    `mongodb://${process.env.DB_USER}:${process.env.DB_PASSWORD}@ac-ynbaesr-shard-00-00.juvc9ln.mongodb.net:27017,ac-ynbaesr-shard-00-01.juvc9ln.mongodb.net:27017,ac-ynbaesr-shard-00-02.juvc9ln.mongodb.net:27017/${process.env.DB_NAME}?ssl=true&replicaSet=atlas-lrpmbw-shard-0&authSource=admin`,
   )
   .then(() => {
     app.listen(process.env.PORT);
+    console.log("working on the port " + process.env.PORT);
   })
   .catch((err) => {
     console.log(err);

@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../context/auth-context";
 import { useForm } from "../hooks/form-hook";
+import { gamesApi } from "../api/gamesApi";
 import { useHttpClient } from "../hooks/http-hook";
 import { VALIDATOR_MINLENGTH, VALIDATOR_REQUIRE } from "../utils/validators";
 
@@ -17,7 +18,7 @@ const UpdateGamePage = () => {
   const [loadedGame, setLoadedGame] = useState();
   const [releaseDate, setReleaseDate] = useState("");
 
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const [formState, inputHandler, setFormData] = useForm(
     {
@@ -56,8 +57,8 @@ const UpdateGamePage = () => {
   useEffect(() => {
     const fetchGame = async () => {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/games/${params.gameId}`
+        const responseData = await execute((signal) =>
+          gamesApi.getGameById(params.gameId, signal)
         );
         setLoadedGame(responseData.game);
         setFormData(
@@ -100,7 +101,7 @@ const UpdateGamePage = () => {
     };
 
     fetchGame();
-  }, [sendRequest, params.gameId, setFormData]);
+  }, [execute, params.gameId, setFormData]);
 
   const gameUpdateSubmitHandler = async (event) => {
     event.preventDefault();
@@ -114,11 +115,8 @@ const UpdateGamePage = () => {
       formData.append("date", releaseDate);
       formData.append("image", formState.inputs.image.value);
 
-      await sendRequest(
-        `${process.env.REACT_APP_API_URL}/games/${params.gameId}`,
-        "PATCH",
-        formData,
-        { Authorization: "Bearer " + auth.token }
+      await execute((signal) =>
+        gamesApi.updateGame(params.gameId, formData, auth.token, signal)
       );
 
       navigate(`/game/${loadedGame._id}`);

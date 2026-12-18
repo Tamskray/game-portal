@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
+import { usersApi } from "../api/usersApi";
 import { AuthContext } from "../context/auth-context";
-
-import { getPageCount, getPagesArray } from "../utils/pages";
+import { usePagination } from "../hooks/pagination-hook";
 import { useParams } from "react-router-dom";
 import Avatar from "../components/UI/avatar/Avatar";
 
@@ -20,12 +20,8 @@ const UserProfilePage = () => {
   const [loadedUser, setLoadedUser] = useState();
   const [isLoading, setIsLoading] = useState(false);
 
-  const [limit, setLimit] = useState(2);
-  const storedData = JSON.parse(localStorage.getItem("sessionData"));
-  const [page, setPage] = useState(storedData ? storedData.postPage : 0);
-
-  const [totalPages, setTotalPages] = useState("");
-  const pagesArray = getPagesArray(totalPages);
+  const { limit, page, pagesArray, updateTotalCount, changePage } =
+    usePagination({ initialLimit: 2 });
 
   const [showUpdateUserModal, setShowUpdateUserModal] = useState(false);
 
@@ -33,27 +29,13 @@ const UserProfilePage = () => {
     try {
       setIsLoading(true);
 
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/users/profile/${params.uid}?limit=${limit}&page=${page}`,
-        {
-          headers: {
-            Authorization: "Bearer " + auth.token,
-            // "Content-Type": "application/json",
-          },
-        }
+      const { data: responseData, totalCount } = await usersApi.getUserProfile(
+        params.uid,
+        { limit, page },
+        auth.token
       );
 
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        console.log(responseData.message);
-      }
-
-      const totalCount = response.headers.get("X-Total-Count");
-      setTotalPages(getPageCount(totalCount, limit));
-
-      console.log(responseData);
-
+      updateTotalCount(totalCount);
       setLoadedUser(responseData);
       setIsLoading(false);
     } catch (err) {
@@ -71,12 +53,8 @@ const UserProfilePage = () => {
     console.log("Profile info updated");
   }, []);
 
-  const changePageHandler = (page) => {
-    setPage(page);
-    console.log("Page " + page);
-    fetchUser(limit, page);
-
-    localStorage.setItem("sessionData", JSON.stringify({ postPage: page }));
+  const changePageHandler = (nextPage) => {
+    changePage(nextPage, fetchUser);
   };
 
   const closeUpdateUserModalHandler = () => {

@@ -1,13 +1,10 @@
 import React, { useContext, useState } from "react";
+import { authApi } from "../api/authApi";
 import { AuthContext } from "../context/auth-context";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useHttpClient } from "../hooks/http-hook";
 import { useForm } from "../hooks/form-hook";
-import {
-  VALIDATOR_EMAIL,
-  VALIDATOR_MINLENGTH,
-  VALIDATOR_MAXLENGTH,
-} from "../utils/validators";
+import { VALIDATOR_EMAIL, VALIDATOR_MINLENGTH, VALIDATOR_MAXLENGTH } from "../utils/validators";
 
 import ImageUpload from "../components/image-upload/ImageUpload";
 import { Transition } from "react-transition-group";
@@ -23,7 +20,7 @@ const LoginPage = () => {
   const doesAnyHistoryEntryExist = location.key !== "default";
 
   const [isLoginMode, setIsLoginMode] = useState(true);
-  const { isLoading, error, sendRequest, clearError } = useHttpClient();
+  const { isLoading, error, execute, clearError } = useHttpClient();
 
   const [formState, inputHandler, setFormData] = useForm(
     {
@@ -36,7 +33,7 @@ const LoginPage = () => {
         isValid: false,
       },
     },
-    false
+    false,
   );
 
   const switchModeHandler = () => {
@@ -48,7 +45,7 @@ const LoginPage = () => {
           username: undefined,
           image: undefined,
         },
-        formState.inputs.email.isValid && formState.inputs.password.isValid
+        formState.inputs.email.isValid && formState.inputs.password.isValid,
       );
     } else {
       setFormData(
@@ -63,7 +60,7 @@ const LoginPage = () => {
             isValid: true,
           },
         },
-        false
+        false,
       );
     }
 
@@ -77,17 +74,15 @@ const LoginPage = () => {
 
     if (isLoginMode) {
       try {
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/login`,
-          "POST",
-          JSON.stringify({
-            email: formState.inputs.email.value,
-            password: formState.inputs.password.value,
-          }),
-          { "Content-Type": "application/json" }
+        const responseData = await execute((signal) =>
+          authApi.login(
+            {
+              email: formState.inputs.email.value,
+              password: formState.inputs.password.value,
+            },
+            signal,
+          ),
         );
-
-        // console.log(responseData);
 
         auth.login(responseData.userId, responseData.token, responseData.role);
 
@@ -97,21 +92,13 @@ const LoginPage = () => {
       }
     } else {
       try {
-        // using formData instead of JSON.stringify
-        // it also already includes headers
         const formData = new FormData();
         formData.append("username", formState.inputs.username.value);
         formData.append("email", formState.inputs.email.value);
         formData.append("password", formState.inputs.password.value);
         formData.append("image", formState.inputs.image.value);
 
-        // console.log(formState.inputs.image.value);
-
-        const responseData = await sendRequest(
-          `${process.env.REACT_APP_API_URL}/users/signup`,
-          "POST",
-          formData
-        );
+        const responseData = await execute((signal) => authApi.signup(formData, signal));
 
         auth.login(responseData.userId, responseData.token, responseData.role);
 
