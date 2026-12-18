@@ -130,7 +130,9 @@ export class GamesService {
   }
 
   async createGame(dto: CreateGameDto, file?: Express.Multer.File) {
-    const imagePath = file ? this.filesService.normalizePath(file.path) : undefined;
+    const imagePath = file
+      ? this.filesService.normalizePath(file.path)
+      : undefined;
 
     const newGame = new this.gameModel({
       title: dto.title,

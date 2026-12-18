@@ -29,11 +29,7 @@ import { RegexPostSearchStrategy } from './strategies/regex-post-search.strategy
     RegexPostSearchStrategy,
     {
       provide: POST_SEARCH_STRATEGY,
-      inject: [
-        ConfigService,
-        AtlasPostSearchStrategy,
-        RegexPostSearchStrategy,
-      ],
+      inject: [ConfigService, AtlasPostSearchStrategy, RegexPostSearchStrategy],
       useFactory: (
         configService: ConfigService,
         atlasStrategy: AtlasPostSearchStrategy,

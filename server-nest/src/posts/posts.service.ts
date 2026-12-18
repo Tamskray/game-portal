@@ -150,7 +150,9 @@ export class PostsService {
       );
     }
 
-    const imagePath = file ? this.filesService.normalizePath(file.path) : undefined;
+    const imagePath = file
+      ? this.filesService.normalizePath(file.path)
+      : undefined;
 
     const newPost = new this.postModel({
       title: dto.title,
