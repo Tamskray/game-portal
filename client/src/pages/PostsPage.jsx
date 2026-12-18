@@ -4,7 +4,7 @@ import { usePagination } from "../hooks/pagination-hook";
 
 import PostList from "../components/posts/PostList";
 import LoadingSpinner from "../components/UI/loadingSpinner/LoadingSpinner";
-import Button from "../components/UI/button/Button";
+import Button from "../components/UI/Button/Button";
 
 import cl from "../styles/PostsPage.module.css";
 
