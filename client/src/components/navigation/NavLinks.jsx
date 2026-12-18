@@ -9,7 +9,7 @@ import SearchGames from "../search/SearchGames";
 import Modal from "../UI/modal/Modal";
 
 import "./NavLinks.css";
-import Button from "../UI/button/Button";
+import Button from "../UI/Button/Button";
 
 const NavLinks = ({ cl }) => {
   const auth = useContext(AuthContext);
