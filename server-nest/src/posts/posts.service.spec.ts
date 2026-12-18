@@ -12,20 +12,26 @@ describe('PostsService', () => {
   let service: PostsService;
   let searchStrategy: { search: jest.Mock };
   let postModel: { findById: jest.Mock };
+  let userModel: { findById: jest.Mock };
+  let filesService: { removeFileIfExists: jest.Mock };
 
   beforeEach(async () => {
     searchStrategy = { search: jest.fn() };
     postModel = {
       findById: jest.fn(),
     };
+    userModel = {
+      findById: jest.fn(),
+    };
+    filesService = { removeFileIfExists: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PostsService,
         { provide: getModelToken(Post.name), useValue: postModel },
-        { provide: getModelToken(User.name), useValue: {} },
+        { provide: getModelToken(User.name), useValue: userModel },
         { provide: getModelToken(Comment.name), useValue: {} },
-        { provide: FilesService, useValue: { removeFileIfExists: jest.fn() } },
+        { provide: FilesService, useValue: filesService },
         { provide: POST_SEARCH_STRATEGY, useValue: searchStrategy },
       ],
     }).compile();
@@ -62,6 +68,49 @@ describe('PostsService', () => {
 
     await expect(service.getPostById('nonexistent-id')).rejects.toThrow(
       HttpException,
+    );
+  });
+
+  it('should throw 404 and cleanup file when createPost user is not found', async () => {
+    userModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+
+    const mockFile = { path: 'uploads/images/p.png' } as Express.Multer.File;
+
+    await expect(
+      service.createPost(
+        'missing-user',
+        { title: 'T', rubric: 'Новини', description: 'D', content: 'C' },
+        mockFile,
+      ),
+    ).rejects.toThrow(HttpException);
+
+    expect(filesService.removeFileIfExists).toHaveBeenCalledWith(
+      'uploads/images/p.png',
+    );
+  });
+
+  it('should throw 403 and cleanup file when updatePost is called by non-creator', async () => {
+    postModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        creator: { toString: () => 'author-1' },
+      }),
+    });
+
+    const mockFile = { path: 'uploads/images/u.png' } as Express.Multer.File;
+
+    await expect(
+      service.updatePost(
+        'post-1',
+        'other-user',
+        { title: 'T', rubric: 'Новини', description: 'D', content: 'C' },
+        mockFile,
+      ),
+    ).rejects.toThrow(HttpException);
+
+    expect(filesService.removeFileIfExists).toHaveBeenCalledWith(
+      'uploads/images/u.png',
     );
   });
 });

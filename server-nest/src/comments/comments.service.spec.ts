@@ -1,3 +1,4 @@
+import { HttpException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Post } from '../posts/schemas/post.schema';
@@ -7,11 +8,16 @@ import { Comment } from './schemas/comment.schema';
 
 describe('CommentsService', () => {
   let service: CommentsService;
-  let commentModel: { find: jest.Mock; countDocuments: jest.Mock };
+  let commentModel: {
+    find: jest.Mock;
+    findOne: jest.Mock;
+    countDocuments: jest.Mock;
+  };
 
   beforeEach(async () => {
     commentModel = {
       find: jest.fn(),
+      findOne: jest.fn(),
       countDocuments: jest.fn(),
     };
 
@@ -52,5 +58,15 @@ describe('CommentsService', () => {
 
     const result = await service.getCommentsByPostId('post-1', '2', '0');
     expect(result).toEqual({ totalCount: 1, comments: mockComments });
+  });
+
+  it('should throw 422 when user already commented on the post', async () => {
+    commentModel.findOne.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ _id: 'existing-comment' }),
+    });
+
+    await expect(
+      service.createComment('user-1', { content: 'Hello', postId: 'post-1' }),
+    ).rejects.toThrow(HttpException);
   });
 });
